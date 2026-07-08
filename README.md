@@ -59,6 +59,29 @@ pip install -r requirements.txt
 python3 main.py
 ```
 
+### NixOS
+
+On NixOS, don't use `pip` — pip's prebuilt pygame wheel won't run (its ELF
+interpreter isn't on the NixOS filesystem). Get pygame from nixpkgs instead,
+which is patched to find SDL2 and friends correctly.
+
+```bash
+# One-liner, no files needed:
+nix-shell -p 'python3.withPackages(ps: [ps.pygame])' --run 'python3 main.py'
+
+# Or, using the committed shell.nix:
+nix-shell            # enter the dev shell
+python3 main.py
+
+# Or, with flakes:
+nix run             # launches the game
+nix develop         # or drop into a dev shell, then: python3 main.py
+```
+
+This needs a graphical session (X11 or Wayland). On Wayland, SDL should pick the
+right backend automatically; if you hit a video-driver error, try
+`SDL_VIDEODRIVER=wayland python3 main.py` or `SDL_VIDEODRIVER=x11 …`.
+
 **Controls:** mouse to click; `Space`/`Enter` to advance dialogue; `Esc` backs
 out to the menu (or quits from the title).
 
