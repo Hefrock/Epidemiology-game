@@ -1,4 +1,4 @@
-"""Full integration test: real Game loop boots + full 3-case playthrough."""
+"""Full integration test: real Game loop boots + all 5-case playthrough."""
 import os
 import sys
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -28,7 +28,6 @@ def settle():
 
 
 def solve_decision(dec):
-    # click the correct option, then continue
     for r, opt in dec._buttons:
         if opt["correct"]:
             click(r.center)
@@ -65,7 +64,7 @@ cur = skip_story(cur)                 # -> result
 assert type(cur).__name__ == "CaseResultScene", type(cur).__name__
 assert game.state.completed.get("cholera") == 3, game.state.completed
 cur.next_btn.on_click()
-cur = settle()                        # cholera done, next -> mary briefing
+cur = settle()                        # -> mary briefing
 
 # ---- CASE 2: mary ----
 import epi_detective.cases.mary as M   # noqa: E402
@@ -84,18 +83,89 @@ cur.next_btn.on_click()
 cur = settle()                        # -> scurvy briefing
 
 # ---- CASE 3: scurvy ----
+from epi_detective.cases.scurvy import _card_rect, CITRUS_INDEX  # noqa: E402
+
 cur = skip_story(cur)                 # -> design decision
-cur = solve_decision(cur)             # -> trial
-for _ in range(6):
+cur = solve_decision(cur)             # -> LindTrialScene
+
+# advance to Day 3 — captain interrupt fires
+for _ in range(3):
     cur._advance()
+assert cur.captain_phase == "prompt"
+cur._hold_protocol()                  # hold the trial (correct choice)
+cur._resume()
+
+# advance Days 4, 5, 6
+for _ in range(3):
+    cur._advance()
+assert cur.done_btn.enabled
+
+# finish trial -> RankScene
 cur._finish()
-cur = settle()                        # conclude decision
-cur = solve_decision(cur)             # -> debrief
-cur = skip_story(cur)                 # -> result
+cur = settle()
+assert type(cur).__name__ == "RankScene"
+
+# rank all six remedies — citrus first for 3 stars
+for i in [CITRUS_INDEX, 0, 2, 5, 1, 3]:
+    cur.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN,
+                                        pos=_card_rect(i).center, button=1))
+cur._reveal()
+for _ in range(120):
+    cur.update(0.016)
+assert cur.continue_btn.enabled
+
+cur._continue()
+cur = settle()                        # -> conclude decision
+cur = solve_decision(cur)            # -> debrief
+cur = skip_story(cur)                # -> result
 assert type(cur).__name__ == "CaseResultScene", type(cur).__name__
 assert game.state.completed.get("scurvy") == 3, game.state.completed
-assert cur.next_btn.enabled is False  # no next case
-assert game.state.total_stars() == 9
+cur.next_btn.on_click()
+cur = settle()                        # -> surat briefing
 
-print("FULL PLAYTHROUGH OK — all 3 cases solved, 9/9 stars, no crashes.")
+# ---- CASE 4: surat ----
+from epi_detective.cases.surat import REPORTS  # noqa: E402
+
+cur = skip_story(cur)                 # -> SourceTriageScene
+assert type(cur).__name__ == "SourceTriageScene"
+
+# classify all reports correctly
+for i, rep in enumerate(REPORTS):
+    cur._select(i)
+    cur._classify(rep["correct"])
+assert cur.proceed_btn.enabled
+
+cur._proceed()
+cur = settle()                        # -> plague type decision
+cur = solve_decision(cur)            # -> response decision
+cur = solve_decision(cur)            # -> debrief
+cur = skip_story(cur)                # -> result
+assert type(cur).__name__ == "CaseResultScene", type(cur).__name__
+assert game.state.completed.get("surat") is not None, game.state.completed
+cur.next_btn.on_click()
+cur = settle()                        # -> wastewater briefing
+
+# ---- CASE 5: wastewater ----
+from epi_detective.cases.wastewater import ALERT_EARLY, ALERT_LATE  # noqa: E402
+
+cur = skip_story(cur)                 # -> WastewatchScene
+assert type(cur).__name__ == "WastewatchScene"
+
+# advance to Day 7 — inside the optimal alert window
+for _ in range(7):
+    cur._advance()
+assert ALERT_EARLY <= cur.day <= ALERT_LATE
+
+cur._issue_alert()
+cur._finish()
+cur = settle()                        # -> why-leading decision
+cur = solve_decision(cur)            # -> council decision
+cur = solve_decision(cur)            # -> debrief
+cur = skip_story(cur)                # -> result
+assert type(cur).__name__ == "CaseResultScene", type(cur).__name__
+assert game.state.completed.get("wastewater") is not None, game.state.completed
+assert cur.next_btn.enabled is False, "No case after wastewater"
+assert game.state.total_stars() == 15, f"Expected 15 stars, got {game.state.total_stars()}"
+
+print("FULL PLAYTHROUGH OK — all 5 cases solved, 15/15 stars, no crashes.")
 pygame.quit()
