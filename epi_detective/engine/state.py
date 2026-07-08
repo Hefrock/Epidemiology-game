@@ -11,12 +11,14 @@ SAVE_PATH = os.path.join(
     os.path.expanduser("~"), ".epi_detective_save.json")
 
 # Ordered list of the case ids the game ships with.
-CASE_ORDER = ["cholera", "mary", "scurvy"]
+CASE_ORDER = ["cholera", "mary", "scurvy", "surat", "wastewater"]
 
 CASE_TITLES = {
-    "cholera": "The Broad Street Pump",
-    "mary": "The Healthy Carrier",
-    "scurvy": "The Sailors' Curse",
+    "cholera":    "The Broad Street Pump",
+    "mary":       "The Healthy Carrier",
+    "scurvy":     "The Sailors' Curse",
+    "surat":      "The Surat Plague",
+    "wastewater": "The Sewage Signal",
 }
 
 

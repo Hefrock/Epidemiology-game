@@ -1,0 +1,43 @@
+SPDX-License-Identifier: AGPL-3.0-only
+
+Copyright (c) 2026 Jon Heflin
+
+-------------------------------------------------------------------------------
+SOURCE CODE — GNU Affero General Public License v3.0
+-------------------------------------------------------------------------------
+
+The source code in this repository (all .py files and associated tooling) is
+licensed under the GNU Affero General Public License, version 3.0 only.
+
+Full license text: https://www.gnu.org/licenses/agpl-3.0.txt
+
+Key terms:
+  - You may use, study, modify, and distribute the code.
+  - Any modified version you run as a network service must also be released
+    under AGPL-3.0 with source available to users.
+  - You may NOT distribute this software under any other license without
+    explicit written permission from the copyright holder.
+
+-------------------------------------------------------------------------------
+EDUCATIONAL CONTENT — Creative Commons Attribution-NonCommercial 4.0
+-------------------------------------------------------------------------------
+
+The educational content in this repository — including case narratives,
+historical scenarios, epidemiological descriptions, in-game text, artwork
+direction, and teaching materials — is licensed under the Creative Commons
+Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0).
+
+Full license text: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+Key terms:
+  - You may share and adapt the content for non-commercial purposes.
+  - You must give appropriate credit to Jon Heflin and indicate any changes.
+  - You may NOT use the content for commercial purposes without explicit
+    written permission from the copyright holder.
+
+-------------------------------------------------------------------------------
+PERMISSIONS BEYOND THIS LICENSE
+-------------------------------------------------------------------------------
+
+For institutional licensing, commercial use, or any use not covered by the
+terms above, contact: dr.jonheflin@gmail.com

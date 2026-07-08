@@ -19,6 +19,12 @@ def build_case(manager, case_id):
     if case_id == "scurvy":
         from . import scurvy
         return scurvy.build(manager)
+    if case_id == "surat":
+        from . import surat
+        return surat.build(manager)
+    if case_id == "wastewater":
+        from . import wastewater
+        return wastewater.build(manager)
     raise ValueError(case_id)
 
 
