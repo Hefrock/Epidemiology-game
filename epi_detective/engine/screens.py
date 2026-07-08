@@ -29,6 +29,7 @@ class StoryScene(Scene):
         self.index = 0
         self._chars = 0.0
         self._full = False
+        self._done = False
         self.next_btn = ui.Button((T.WIDTH - 250, T.HEIGHT - 88, 200, 54),
                                    "Continue  »", self._advance, color=accent)
         self.skip_btn = ui.Button((50, T.HEIGHT - 82, 130, 44), "Skip »",
@@ -44,21 +45,30 @@ class StoryScene(Scene):
         self.skip_btn.handle(event)
 
     def _cur(self):
-        return self.pages[self.index]
+        # Clamp so we never index past the end while a scene-switch fade is
+        # still drawing this (now-finished) StoryScene.
+        return self.pages[min(self.index, len(self.pages) - 1)]
 
     def _advance(self):
+        if self._done:
+            return
         if not self._full:
             self._full = True
             self._chars = 1e9
             return
-        self.index += 1
-        if self.index >= len(self.pages):
+        if self.index >= len(self.pages) - 1:
+            # last page: finish without advancing the index out of range
+            self._done = True
             self.on_done()
-        else:
-            self._chars = 0.0
-            self._full = False
+            return
+        self.index += 1
+        self._chars = 0.0
+        self._full = False
 
     def _skip(self):
+        if self._done:
+            return
+        self._done = True
         self.on_done()
 
     def update(self, dt):
