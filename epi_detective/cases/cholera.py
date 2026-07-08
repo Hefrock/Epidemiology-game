@@ -66,6 +66,41 @@ def _generate_deaths():
 DEATHS = _generate_deaths()
 
 
+# ---------------------------------------------------------------------------
+# Map decoration helpers
+# ---------------------------------------------------------------------------
+def _draw_map_legend(surf, map_rect):
+    """Small legend panel in the bottom-left corner of the map."""
+    lx = map_rect.x + 8
+    ly = map_rect.bottom - 74
+    bg_r = pygame.Rect(lx - 5, ly - 5, 116, 70)
+    pygame.draw.rect(surf, (246, 240, 228), bg_r, border_radius=6)
+    pygame.draw.rect(surf, T.PANEL_LINE, bg_r, 1, border_radius=6)
+    # death bar
+    pygame.draw.rect(surf, T.INK, (lx + 2, ly + 4, 4, 14))
+    pygame.draw.rect(surf, T.CRIMSON, (lx + 2, ly + 4, 4, 4))
+    surf.blit(ui.render_text("Death", 12, T.INK), (lx + 14, ly + 4))
+    # pump circle
+    pygame.draw.circle(surf, T.BLUE, (lx + 6, ly + 34), 7)
+    ui.blit_center(surf, ui.render_text("P", 9, (255, 255, 255), bold=True),
+                   (lx + 6, ly + 34))
+    surf.blit(ui.render_text("Pump", 12, T.INK), (lx + 16, ly + 28))
+    # building square
+    pygame.draw.rect(surf, T.GOLD, (lx + 2, ly + 50, 12, 12), border_radius=2)
+    surf.blit(ui.render_text("Building", 12, T.INK), (lx + 16, ly + 50))
+
+
+def _draw_compass(surf, center):
+    """Small N-pointing compass rose."""
+    cx, cy = center
+    pygame.draw.circle(surf, (248, 242, 228), (cx, cy), 16)
+    pygame.draw.circle(surf, T.PANEL_LINE, (cx, cy), 16, 1)
+    pygame.draw.polygon(surf, T.INK,
+                        [(cx, cy - 11), (cx - 5, cy + 5), (cx + 5, cy + 5)])
+    n_img = ui.render_text("N", 11, T.INK, bold=True)
+    surf.blit(n_img, (cx - n_img.get_width() // 2, cy - 26))
+
+
 class CholeraMapScene(Scene):
     allow_escape = True
 
@@ -88,6 +123,11 @@ class CholeraMapScene(Scene):
         self.back_btn = ui.Button((40, T.HEIGHT - 68, 120, 42), "« Menu",
                                    self._menu, color=T.PAPER_DARK,
                                    text_color=T.INK_SOFT, size=18)
+        # Pre-built cluster heatmap for Broad St pump area
+        _hm = pygame.Surface((200, 200), pygame.SRCALPHA)
+        for _r, _a in [(95, 18), (70, 30), (50, 45), (30, 60)]:
+            pygame.draw.circle(_hm, (176, 58, 52, _a), (100, 100), _r)
+        self._heatmap = _hm
 
     def on_escape(self):
         self._menu()
@@ -171,80 +211,150 @@ class CholeraMapScene(Scene):
     def _draw_list(self, surf):
         clip = surf.get_clip()
         surf.set_clip(MAP)
-        surf.blit(ui.render_text("CORONER'S LIST OF THE DEAD", 20, T.CRIMSON,
-                  "mono", bold=True), (MAP.x + 10, MAP.y + 8))
+
+        # Crimson header band
+        pygame.draw.rect(surf, T.CRIMSON, (MAP.x, MAP.y, MAP.w, 34))
+        surf.blit(ui.render_text("CORONER'S REGISTER — SOHO DISTRICT, SEPT. 1854",
+                                 15, (255, 245, 235), "mono", bold=True),
+                  (MAP.x + 14, MAP.y + 8))
+
         names = ["Lewis, F.", "Eley, S.", "Waterstone, J.", "Grant, M.",
                  "Cook, A.", "Pearce, T.", "Snow, R.", "Abbott, W.",
                  "Green, H.", "Nunn, P.", "Marsh, E.", "Dodd, L."]
         rng = random.Random(7)
         y = MAP.y + 44
-        for i in range(24):
+        ROW_H = 22
+        for i in range(30):
+            if i % 2 == 0:
+                pygame.draw.rect(surf, (228, 220, 202),
+                                 (MAP.x, y - 2, MAP.w, ROW_H))
             nm = rng.choice(names)
-            addr = f"{rng.randint(1,60)} {rng.choice(['Broad','Berwick','Poland','Cambridge','Silver'])} St"
+            addr = (f"{rng.randint(1, 60)} "
+                    f"{rng.choice(['Broad','Berwick','Poland','Cambridge','Silver'])} St")
             row = f"{i+1:2d}.  {nm:<16}  {addr:<18}  cholera"
-            surf.blit(ui.render_text(row, 16, T.INK, "mono"),
+            surf.blit(ui.render_text(row, 15, T.INK, "mono"),
                       (MAP.x + 14, y))
-            y += 24
+            y += ROW_H
+
         surf.set_clip(clip)
-        # overlay hint
-        hint = ui.render_text("…just names and streets. Where's the pattern?",
-                              18, T.INK_SOFT, italic=True)
-        surf.blit(hint, (MAP.x + 14, MAP.bottom - 30))
+
+        # Hint floats below the map, with a background so it's always legible
+        hint = ui.render_text("…just names and addresses. Can you find a pattern?",
+                              17, T.INK_SOFT, italic=True)
+        hint_y = MAP.bottom - 26
+        pygame.draw.rect(surf, (228, 220, 202),
+                         (MAP.x + 4, hint_y - 4,
+                          MAP.w - 8, hint.get_height() + 8),
+                         border_radius=4)
+        surf.blit(hint, (MAP.x + 14, hint_y))
 
     def _draw_map(self, surf):
         clip = surf.get_clip()
         surf.set_clip(MAP)
-        # faint street grid
+
+        # Aged parchment map base
+        pygame.draw.rect(surf, (234, 226, 210), MAP)
+
+        # City blocks fill the space between streets
+        _BLK = (244, 238, 224)
+        _ST = (208, 200, 183)
         for gx in range(MAP.x, MAP.right, 66):
-            pygame.draw.line(surf, (214, 206, 188), (gx, MAP.y),
-                             (gx, MAP.bottom), 6)
+            for gy in range(MAP.y, MAP.bottom, 72):
+                br = pygame.Rect(gx + 4, gy + 4, 62, 68).clip(MAP)
+                if br.width > 0 and br.height > 0:
+                    pygame.draw.rect(surf, _BLK, br)
+
+        # Narrow street lines over blocks
+        for gx in range(MAP.x, MAP.right, 66):
+            pygame.draw.line(surf, _ST, (gx, MAP.y), (gx, MAP.bottom), 4)
         for gy in range(MAP.y, MAP.bottom, 72):
-            pygame.draw.line(surf, (214, 206, 188), (MAP.x, gy),
-                             (MAP.right, gy), 6)
+            pygame.draw.line(surf, _ST, (MAP.x, gy), (MAP.right, gy), 4)
 
-        # deaths — Snow's stacked black bars
+        # Soft heatmap centred on Broad St pump (shown once source identified)
+        if self.source_found:
+            sx, sy = PUMPS[0][1], PUMPS[0][2]
+            surf.blit(self._heatmap, (sx - 100, sy - 100))
+
+        # Deaths — Snow's stacked black bars with crimson tops
         for x, y in DEATHS:
-            pygame.draw.rect(surf, T.INK, (int(x) - 2, int(y) - 8, 4, 10))
-            pygame.draw.rect(surf, (90, 40, 40), (int(x) - 2, int(y) - 8, 4, 3))
+            pygame.draw.rect(surf, T.INK, (int(x) - 2, int(y) - 13, 4, 14))
+            pygame.draw.rect(surf, T.CRIMSON, (int(x) - 2, int(y) - 13, 4, 4))
 
-        # special buildings
+        # Special buildings — labels always visible (grayed until clicked)
+        _LBL = (248, 242, 232)
         for key, name, x, y, col, text in BUILDINGS:
             found = key in self.buildings_found
-            pygame.draw.rect(surf, col if found else (150, 150, 150),
-                             (x - 16, y - 16, 32, 32), border_radius=5)
+            fill = col if found else (165, 160, 152)
+            pygame.draw.rect(surf, fill, (x - 16, y - 16, 32, 32),
+                             border_radius=5)
             pygame.draw.rect(surf, T.INK, (x - 16, y - 16, 32, 32), 2,
                              border_radius=5)
             if key == "brewery":
                 icons.draw_factory(surf, (x, y), 22)
             else:
                 icons.draw_house(surf, (x, y), 22)
-            if found:
-                nm = ui.render_text(name, 13, col, bold=True)
-                surf.blit(nm, (x - nm.get_width() // 2, y + 20))
+            nm_col = col if found else (118, 112, 105)
+            nm = ui.render_text(name, 12, nm_col, bold=found)
+            lx = max(MAP.x + 4,
+                     min(MAP.right - nm.get_width() - 4,
+                         x - nm.get_width() // 2))
+            ly = min(MAP.bottom - 18, y + 21)
+            pygame.draw.rect(surf, _LBL,
+                             (lx - 3, ly - 1,
+                              nm.get_width() + 6, nm.get_height() + 2),
+                             border_radius=2)
+            surf.blit(nm, (lx, ly))
 
-        # pumps
+        # Pumps
         for i, (name, x, y, is_src) in enumerate(PUMPS):
             done = i in self.investigated
             base = T.CRIMSON if (is_src and done) else T.BLUE
-            pygame.draw.circle(surf, base, (x, y), 13)
-            pygame.draw.circle(surf, (255, 255, 255), (x, y), 13, 3)
-            ui.blit_center(surf, ui.render_text("P", 16, (255, 255, 255),
-                           bold=True), (x, y))
-            nm = ui.render_text(name, 14, T.INK, bold=True)
-            surf.blit(nm, (x - nm.get_width() // 2, y + 16))
+            lighter = tuple(min(255, c + 55) for c in base)
+            # Drop shadow
+            pygame.draw.circle(surf, (55, 50, 42), (x + 2, y + 2), 15)
+            # Body and rim
+            pygame.draw.circle(surf, base, (x, y), 15)
+            pygame.draw.circle(surf, lighter, (x, y), 15, 2)
+            ui.blit_center(surf,
+                           ui.render_text("P", 16, (255, 255, 255), bold=True),
+                           (x, y))
             if is_src and done:
                 pygame.draw.circle(surf, T.CRIMSON, (x, y), 90, 2)
+            # Label with opaque background for legibility
+            nm = ui.render_text(name, 13, T.INK, bold=True)
+            lx = max(MAP.x + 4,
+                     min(MAP.right - nm.get_width() - 4,
+                         x - nm.get_width() // 2))
+            ly = min(MAP.bottom - 18, y + 18)
+            pygame.draw.rect(surf, _LBL,
+                             (lx - 3, ly - 1,
+                              nm.get_width() + 6, nm.get_height() + 2),
+                             border_radius=2)
+            surf.blit(nm, (lx, ly))
+
+        _draw_map_legend(surf, MAP)
+        _draw_compass(surf, (MAP.right - 30, MAP.y + 36))
         surf.set_clip(clip)
 
     def _draw_sidebar(self, surf):
-        r = pygame.Rect(T.WIDTH - 356, 214, 316, 300)
+        r = pygame.Rect(T.WIDTH - 356, 214, 316, 350)
         ui.draw_panel(surf, r, color=T.PANEL, line=T.ACCENT, radius=12)
-        surf.blit(ui.render_text("Field Notebook", 22, T.ACCENT_DARK,
-                  bold=True), (r.x + 18, r.y + 14))
+
+        # Title with thin underline
+        surf.blit(ui.render_text("Field Notebook", 21, T.ACCENT_DARK, bold=True),
+                  (r.x + 18, r.y + 14))
+        pygame.draw.line(surf, T.ACCENT_SOFT,
+                         (r.x + 14, r.y + 42), (r.right - 14, r.y + 42), 1)
+
+        # Readout
         ui.draw_paragraph(surf, self.readout, (r.x + 18, r.y + 52), r.w - 36,
-                          size=17, color=T.INK)
-        # checklist
-        cy = r.bottom - 92
+                          size=18, color=T.INK)
+
+        # Thin divider before checklist
+        cy = r.bottom - 102
+        pygame.draw.line(surf, T.PANEL_LINE,
+                         (r.x + 14, cy - 8), (r.right - 14, cy - 8), 1)
+
         checks = [
             ("Plotted deaths on a map", self.map_view or self.source_found),
             ("Found the deadly pump", self.source_found),

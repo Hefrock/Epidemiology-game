@@ -116,14 +116,15 @@ class StoryScene(Scene):
         ui.draw_paragraph(surf, shown, (72, y), text_w - 40, size=24,
                           color=T.INK, kind="serif", line_spacing=9)
 
-        # footer
+        # footer — placed above the button row to avoid overlapping Skip/Continue
+        footer_y = T.HEIGHT - 118
         label = page.get("label")
         if label:
-            surf.blit(ui.render_text(label, 18, T.INK_SOFT, italic=True),
-                      (72, T.HEIGHT - 76))
+            surf.blit(ui.render_text(label, 17, T.INK_SOFT, italic=True),
+                      (72, footer_y))
         prog = f"{self.index + 1} / {len(self.pages)}"
-        surf.blit(ui.render_text(prog, 18, T.INK_SOFT),
-                  (T.WIDTH - 270, T.HEIGHT - 74))
+        surf.blit(ui.render_text(prog, 17, T.INK_SOFT),
+                  (T.WIDTH - 180, footer_y))
         self.next_btn.label = ("Continue  »" if self.index < len(self.pages) - 1
                                else "Begin  »")
         self.next_btn.draw(surf)
@@ -238,12 +239,19 @@ class DecisionScene(Scene):
                 pygame.draw.line(surf, T.CRIMSON, (mx + 9, my - 9),
                                  (mx - 9, my + 9), 4)
 
-        # feedback panel
+        # feedback panel — height adapts to content so text never overflows
         if self.feedback:
-            fr = pygame.Rect(80, self._buttons[-1][0].bottom + 18,
-                             T.WIDTH - 160, 120)
+            fr_top = self._buttons[-1][0].bottom + 14
+            fr_w = T.WIDTH - 160
             good = self.feedback["correct"]
             accent = T.GREEN if good else T.CRIMSON
+
+            fnt = T.font(18)
+            body_lines = ui.wrap_text(self.feedback["feedback"], fnt, fr_w - 56)
+            body_h = len(body_lines) * (fnt.get_height() + 6) + 10
+            fr_h = max(90, 44 + body_h)
+
+            fr = pygame.Rect(80, fr_top, fr_w, fr_h)
             ui.draw_panel(surf, fr, color=T.PANEL, line=accent, radius=12)
             pygame.draw.rect(surf, accent, (fr.x, fr.y, 8, fr.h),
                              border_top_left_radius=12,
@@ -252,9 +260,11 @@ class DecisionScene(Scene):
             surf.blit(ui.render_text(head, 20, accent, bold=True),
                       (fr.x + 26, fr.y + 12))
             ui.draw_paragraph(surf, self.feedback["feedback"],
-                              (fr.x + 26, fr.y + 44), fr.w - 52, size=18,
+                              (fr.x + 26, fr.y + 44), fr_w - 56, size=18,
                               color=T.INK_SOFT)
             if good:
+                # Keep the continue button just below the feedback panel
+                self.cont_btn.rect.topleft = (T.WIDTH // 2 - 110, fr.bottom + 14)
                 self.cont_btn.draw(surf)
 
 
@@ -265,4 +275,5 @@ def _draw_paper_texture(surf):
     # faint horizontal rule lines like a field notebook
     for y in range(120, T.HEIGHT, 46):
         pygame.draw.line(surf, T.PAPER_DARK, (0, y), (T.WIDTH, y), 1)
-    pygame.draw.line(surf, T.CRIMSON_SOFT, (86, 0), (86, T.HEIGHT), 2)
+    # left margin line — kept narrow so content at x≥70 sits clearly to the right
+    pygame.draw.line(surf, T.CRIMSON_SOFT, (52, 0), (52, T.HEIGHT), 2)
