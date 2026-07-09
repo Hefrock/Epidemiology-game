@@ -210,11 +210,10 @@ class MaryTraceScene(Scene):
             elif r_idx % 2 == 0:
                 pygame.draw.rect(surf, (244, 239, 228),
                                  (TBL_X, y, table_w, ROW_H))
-            nm = ui.render_text(name, 17, T.INK, bold=(i == CARRIER_INDEX
-                                and not self.sick_only))
-            surf.blit(nm, (TBL_X + 8, y + 6))
-            rl = ui.render_text(role, 12, T.INK_SOFT)
-            surf.blit(rl, (TBL_X + 8, y + ROW_H - 14))
+            nm = ui.render_text(name, 14, T.INK)
+            surf.blit(nm, (TBL_X + 8, y + 2))
+            rl = ui.render_text(role, 11, T.INK_SOFT)
+            surf.blit(rl, (TBL_X + 8, y + 19))
             for c, ch in enumerate(pat):
                 cx = TBL_X + NAME_W + c * COL_W + COL_W // 2
                 cy = y + ROW_H // 2
@@ -224,8 +223,8 @@ class MaryTraceScene(Scene):
                 elif ch == "x":
                     _draw_sick(surf, (cx, cy))
 
-        # legend
-        ly = TBL_Y + table_h + 22
+        # legend — fixed above the table so it never overlaps buttons
+        ly = TBL_Y - 26
         pygame.draw.circle(surf, T.ACCENT, (TBL_X + 8, ly), 8)
         surf.blit(ui.render_text("present & healthy", 15, T.INK_SOFT),
                   (TBL_X + 24, ly - 9))

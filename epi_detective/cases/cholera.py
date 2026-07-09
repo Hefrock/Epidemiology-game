@@ -442,8 +442,9 @@ def _debrief(manager, attempts):
         {"speaker": "The Aftermath",
          "text": "With the pump handle gone, the Broad Street outbreak dies "
                  "out. Later, inspectors find the pump's well had been dug "
-                 "just three feet from a leaking cesspit — a sick baby's "
-                 "nappy water had seeped into London's drinking supply.",
+                 "just three feet from a leaking cesspit — waste water "
+                 "from a sick infant's soiled nappies (diapers) had "
+                 "seeped into London's drinking supply.",
          "label": "Case 1 — The Broad Street Pump"},
         {"speaker": "Why it mattered",
          "text": "You have just re-created the work of Dr. John Snow. By "

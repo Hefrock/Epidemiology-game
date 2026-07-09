@@ -17,7 +17,7 @@ CASE_BLURB = {
                   "yet no one seems sick. Trace the invisible carrier.",
     "scurvy":     "At sea, 1747. Sailors' teeth fall out and wounds reopen. Run "
                   "the first controlled trial to find the cure.",
-    "surat":      "India, 1994. Newspapers say thousands are dead. WHO says 52. "
+    "surat":      "India, 1994. Newspapers say thousands are dead. Official count: 52. "
                   "Triage the reports and calibrate the response.",
     "wastewater": "USA, 2021. Omicron is coming. The sewage knows before the "
                   "hospitals do. Watch the signal and choose when to act.",
@@ -110,14 +110,19 @@ class CaseSelectScene(Scene):
 
     def _build(self):
         self.cards = []
-        n = len(CASE_ORDER)
-        # Scale cards so all fit on one row up to 5 cases
-        card_w = min(300, (T.WIDTH - 60 - (n - 1) * 20) // n)
-        card_h = 320 if card_w < 280 else 340
-        gap    = (T.WIDTH - 60 - n * card_w) // max(n - 1, 1)
-        x0     = 30
+        PER_ROW = 3
+        card_w  = 340
+        card_h  = 242
+        gap     = 18
+        n       = len(CASE_ORDER)
         for i, cid in enumerate(CASE_ORDER):
-            r = pygame.Rect(x0 + i * (card_w + gap), 190, card_w, card_h)
+            row      = i // PER_ROW
+            col      = i % PER_ROW
+            n_in_row = min(PER_ROW, n - row * PER_ROW)
+            row_w    = n_in_row * card_w + (n_in_row - 1) * gap
+            x0       = (T.WIDTH - row_w) // 2
+            y        = 132 + row * (card_h + gap)
+            r = pygame.Rect(x0 + col * (card_w + gap), y, card_w, card_h)
             self.cards.append((r, cid))
 
     def handle_event(self, event):
@@ -137,62 +142,57 @@ class CaseSelectScene(Scene):
         _draw_paper_texture(surf)
         surf.blit(ui.render_text("Case Files", 44, T.INK, "serif", bold=True),
                   (60, 70))
-        surf.blit(ui.render_text(
-            "Solve each case to unlock the next. Click a file to begin.",
-            21, T.INK_SOFT, italic=True), (62, 132))
 
         mouse = pygame.mouse.get_pos()
         for i, (r, cid) in enumerate(self.cards):
             unlocked = self.state.is_unlocked(cid)
-            stars = self.state.completed.get(cid, 0)
-            hovered = r.collidepoint(mouse) and unlocked
-            color = T.PANEL if unlocked else (214, 206, 190)
-            line = CASE_COLOR[cid] if unlocked else T.PANEL_LINE
-            rr = r.inflate(10, 10) if hovered else r
-            ui.draw_panel(surf, rr, color=color, line=line, radius=16,
-                          width=0)
-            # header band
+            stars    = self.state.completed.get(cid, 0)
+            hovered  = r.collidepoint(mouse) and unlocked
+            color    = T.PANEL if unlocked else (214, 206, 190)
+            line     = CASE_COLOR[cid] if unlocked else T.PANEL_LINE
+            rr       = r.inflate(6, 6) if hovered else r
+            ui.draw_panel(surf, rr, color=color, line=line, radius=14, width=0)
+
+            BAND_H = 52
             pygame.draw.rect(surf, CASE_COLOR[cid] if unlocked else
-                             (180, 172, 158), (rr.x, rr.y, rr.w, 66),
-                             border_top_left_radius=16,
-                             border_top_right_radius=16)
-            num = ui.render_text(f"CASE {i + 1}", 20, (255, 255, 255),
-                                 bold=True)
-            surf.blit(num, (rr.x + 20, rr.y + 20))
+                             (180, 172, 158), (rr.x, rr.y, rr.w, BAND_H),
+                             border_top_left_radius=14,
+                             border_top_right_radius=14)
+            num = ui.render_text(f"CASE {i + 1}", 18, (255, 255, 255), bold=True)
+            surf.blit(num, (rr.x + 16, rr.y + (BAND_H - num.get_height()) // 2))
 
-            # Scale text to card width
-            title_size = 22 if rr.w < 280 else 25
-            blurb_size = 15 if rr.w < 280 else 17
-            skill_size = 13 if rr.w < 280 else 15
-            title_y    = rr.y + (76 if rr.w < 280 else 82)
-            blurb_y    = title_y + (60 if rr.w < 280 else 68)
+            title_y = rr.y + BAND_H + 10
+            blurb_y = title_y + 38
+            skill_y = rr.bottom - 46
+            stars_y = rr.bottom - 20
 
-            title = CASE_TITLES[cid]
-            ui.draw_paragraph(surf, title, (rr.x + 16, title_y), rr.w - 32,
-                              size=title_size, kind="serif", bold=True,
-                              color=T.INK)
+            ui.draw_paragraph(surf, CASE_TITLES[cid],
+                              (rr.x + 16, title_y), rr.w - 32,
+                              size=21, kind="serif", bold=True, color=T.INK)
             if unlocked:
+                _clip = surf.get_clip()
+                surf.set_clip(pygame.Rect(rr.x, blurb_y,
+                                          rr.w, skill_y - blurb_y - 6))
                 ui.draw_paragraph(surf, CASE_BLURB[cid],
                                   (rr.x + 16, blurb_y), rr.w - 32,
-                                  size=blurb_size, color=T.INK_SOFT,
-                                  line_spacing=4)
-                surf.blit(ui.render_text(CASE_SKILL[cid], skill_size,
+                                  size=17, color=T.INK_SOFT, line_spacing=5)
+                surf.set_clip(_clip)
+                surf.blit(ui.render_text(CASE_SKILL[cid], 14,
                                          CASE_COLOR[cid], bold=True),
-                          (rr.x + 16, rr.bottom - 62))
-                # stars
+                          (rr.x + 16, skill_y))
                 for si in range(3):
-                    icons.draw_star(surf, (rr.x + 34 + si * 34, rr.bottom - 30),
-                                    13, filled=si < stars,
+                    icons.draw_star(surf, (rr.x + 28 + si * 28, stars_y),
+                                    11, filled=si < stars,
                                     color=T.GOLD if si < stars
                                     else (206, 198, 182))
             else:
-                icons.draw_padlock(surf, (rr.centerx, rr.centery + 20), 40)
-                ui.blit_center(surf, ui.render_text("Locked", 22,
+                icons.draw_padlock(surf, (rr.centerx, rr.centery + 10), 36)
+                ui.blit_center(surf, ui.render_text("Locked", 20,
                                T.INK_SOFT, bold=True),
-                               (rr.centerx, rr.centery + 60))
+                               (rr.centerx, rr.centery + 50))
                 ui.blit_center(surf, ui.render_text(
-                    "Solve the previous case", 16, T.INK_SOFT, italic=True),
-                    (rr.centerx, rr.centery + 88))
+                    "Solve the previous case", 15, T.INK_SOFT, italic=True),
+                    (rr.centerx, rr.centery + 74))
         self.back_btn.draw(surf)
 
 

@@ -111,13 +111,16 @@ class StoryScene(Scene):
             surf.blit(chip, (86, y + 8))
             y += 58
 
-        # body text (typewriter)
+        # body text (typewriter) — clipped so it never bleeds over footer/buttons
+        footer_y = T.HEIGHT - 118
         shown = page["text"] if self._full else page["text"][:int(self._chars)]
+        clip = surf.get_clip()
+        surf.set_clip(pygame.Rect(0, 0, T.WIDTH, footer_y - 6))
         ui.draw_paragraph(surf, shown, (72, y), text_w - 40, size=24,
-                          color=T.INK, kind="serif", line_spacing=9)
+                          color=T.INK, kind="serif", line_spacing=18)
+        surf.set_clip(clip)
 
         # footer — placed above the button row to avoid overlapping Skip/Continue
-        footer_y = T.HEIGHT - 118
         label = page.get("label")
         if label:
             surf.blit(ui.render_text(label, 17, T.INK_SOFT, italic=True),
@@ -168,7 +171,7 @@ class DecisionScene(Scene):
 
     def _layout(self):
         self._buttons = []
-        top = 300
+        top = 268
         col_w = T.WIDTH - 160
         for i, opt in enumerate(self.options):
             r = pygame.Rect(80, top + i * 78, col_w, 64)
@@ -201,6 +204,8 @@ class DecisionScene(Scene):
         _draw_paper_texture(surf)
         surf.blit(ui.render_text(self.title, 32, self.accent, "serif",
                                  bold=True), (80, 54))
+        clip = surf.get_clip()
+        surf.set_clip(pygame.Rect(0, 0, T.WIDTH, 260))
         y = ui.draw_paragraph(surf, self.prompt, (80, 108), T.WIDTH - 160,
                               size=24, kind="serif", color=T.INK,
                               line_spacing=7)
@@ -208,6 +213,13 @@ class DecisionScene(Scene):
             ui.draw_paragraph(surf, self.subtitle, (80, y + 6),
                               T.WIDTH - 160, size=19, color=T.INK_SOFT,
                               italic=True)
+        surf.set_clip(clip)
+
+        # uniform font size across all options eliminates length-based bias
+        osize = 21
+        for r, opt in self._buttons:
+            while osize > 14 and T.font(osize).size(opt["text"])[0] > r.w - 90:
+                osize -= 1
 
         mouse = pygame.mouse.get_pos()
         for r, opt in self._buttons:
@@ -222,10 +234,6 @@ class DecisionScene(Scene):
                 col, line = T.PANEL, T.PANEL_LINE
             ui.draw_panel(surf, r, color=col, line=line, radius=10,
                           shadow=False)
-            # auto-shrink option text so it never overflows the button
-            osize = 21
-            while osize > 14 and T.font(osize).size(opt["text"])[0] > r.w - 90:
-                osize -= 1
             img = ui.render_text(opt["text"], osize, T.INK)
             surf.blit(img, (r.x + 22, r.centery - img.get_height() // 2))
             mx, my = r.right - 34, r.centery
@@ -239,17 +247,19 @@ class DecisionScene(Scene):
                 pygame.draw.line(surf, T.CRIMSON, (mx + 9, my - 9),
                                  (mx - 9, my + 9), 4)
 
-        # feedback panel — height adapts to content so text never overflows
+        # feedback panel — always fits on screen; continue button pinned to bottom
         if self.feedback:
-            fr_top = self._buttons[-1][0].bottom + 14
-            fr_w = T.WIDTH - 160
-            good = self.feedback["correct"]
+            fr_top = self._buttons[-1][0].bottom + 12
+            fr_w   = T.WIDTH - 160
+            good   = self.feedback["correct"]
             accent = T.GREEN if good else T.CRIMSON
 
-            fnt = T.font(18)
+            fnt        = T.font(17)
             body_lines = ui.wrap_text(self.feedback["feedback"], fnt, fr_w - 56)
-            body_h = len(body_lines) * (fnt.get_height() + 6) + 10
-            fr_h = max(90, 44 + body_h)
+            body_h     = len(body_lines) * (fnt.get_height() + 5) + 8
+            # leave room for continue button on correct answers
+            max_bottom = (T.HEIGHT - 72) if good else (T.HEIGHT - 10)
+            fr_h = min(max(80, 42 + body_h), max_bottom - fr_top)
 
             fr = pygame.Rect(80, fr_top, fr_w, fr_h)
             ui.draw_panel(surf, fr, color=T.PANEL, line=accent, radius=12)
@@ -259,12 +269,15 @@ class DecisionScene(Scene):
             head = "Case cracked!" if good else "Not quite — but look closer…"
             surf.blit(ui.render_text(head, 20, accent, bold=True),
                       (fr.x + 26, fr.y + 12))
+            clip = surf.get_clip()
+            surf.set_clip(pygame.Rect(fr.x + 8, fr.y + 40,
+                                      fr.w - 16, fr.h - 44))
             ui.draw_paragraph(surf, self.feedback["feedback"],
-                              (fr.x + 26, fr.y + 44), fr_w - 56, size=18,
+                              (fr.x + 26, fr.y + 42), fr_w - 56, size=17,
                               color=T.INK_SOFT)
+            surf.set_clip(clip)
             if good:
-                # Keep the continue button just below the feedback panel
-                self.cont_btn.rect.topleft = (T.WIDTH // 2 - 110, fr.bottom + 14)
+                self.cont_btn.rect.topleft = (T.WIDTH // 2 - 110, T.HEIGHT - 68)
                 self.cont_btn.draw(surf)
 
 

@@ -450,7 +450,7 @@ def _response_scene(manager, attempts):
              "This is what the panic demanded — but it caused more harm than "
              "the disease. The real Surat exodus of 300,000+ people spread "
              "suspected cases to Mumbai, Delhi, and beyond, and cost an "
-             "estimated 2 billion USD in economic damage. Overreacting to "
+             "estimated 2 billion US dollars in economic damage. Overreacting to "
              "rumour amplifies both spread and harm. Response must match "
              "confirmed evidence."
          )},
@@ -489,7 +489,7 @@ def _debrief(manager, attempts):
                  "people fled Surat within 48 hours, potentially seeding "
                  "cases in Mumbai, Delhi, and beyond. The economic damage "
                  "from the panic — trade bans, flight cancellations, "
-                 "quarantines — reached an estimated 2 billion USD.",
+                 "quarantines — reached an estimated 2 billion US dollars.",
          "label": "Case 4 — The Surat Plague"},
         {"speaker": "The Infodemic",
          "text": "The disease killed 52. The panic did far more damage. "
@@ -519,7 +519,7 @@ def _debrief(manager, attempts):
     real = (
         "The real Surat outbreak of September 1994 was contained within weeks "
         "using antibiotics. The WHO confirmed 52 deaths. But the panic of "
-        "300,000 fleeing residents caused an estimated 2 billion USD in damage. "
+        "300,000 fleeing residents caused an estimated 2 billion US dollars in damage. "
         "The case became a landmark study in 'information epidemiology' — the "
         "science of managing the flow of health information during a crisis."
     )
@@ -539,8 +539,9 @@ def build(manager):
                  "flooding in from India's sixth-largest city: plague has "
                  "broken out. The newspapers say thousands are dead. Trains "
                  "are packed with people fleeing. Your phone will not stop "
-                 "ringing. You are a WHO field coordinator. Before you can "
-                 "act, you must know what is actually true.",
+                 "ringing. You are a World Health Organization (WHO) field "
+                 "coordinator. Before you can act, you must know what is "
+                 "actually true.",
          "label": "Case 4 — The Surat Plague"},
         {"speaker": "The problem",
          "text": "Every outbreak generates two epidemics: the disease, and "

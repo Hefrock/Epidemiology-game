@@ -207,29 +207,29 @@ class WastewatchScene(Scene):
         ui.draw_panel(surf, r, color=T.PANEL, line=T.PANEL_LINE, radius=12)
 
         y = r.y + 14
-        surf.blit(ui.render_text("Today's Readings", 16, T.ACCENT_DARK,
+        surf.blit(ui.render_text("Today's Readings", 17, T.ACCENT_DARK,
                                  bold=True), (r.x + 14, y))
-        y += 28
-        surf.blit(ui.render_text(_DAYS[self.day], 24, T.INK, "serif",
+        y += 30
+        surf.blit(ui.render_text(_DAYS[self.day], 26, T.INK, "serif",
                                  bold=True), (r.x + 14, y))
-        y += 38
+        y += 42
 
         # Wastewater reading
-        pygame.draw.rect(surf, ACCENT, (r.x + 14, y, 5, 48), border_radius=3)
-        surf.blit(ui.render_text("Wastewater RNA", 12, T.INK_SOFT),
+        pygame.draw.rect(surf, ACCENT, (r.x + 14, y, 5, 50), border_radius=3)
+        surf.blit(ui.render_text("Wastewater RNA", 13, T.INK_SOFT),
                   (r.x + 27, y + 2))
-        surf.blit(ui.render_text(f"{ww:,} copies/mL", 19, ACCENT, bold=True),
+        surf.blit(ui.render_text(f"{ww:,} copies/mL", 20, ACCENT, bold=True),
                   (r.x + 27, y + 20))
-        y += 60
+        y += 62
 
         # Clinical reading
-        pygame.draw.rect(surf, T.CRIMSON, (r.x + 14, y, 5, 48),
+        pygame.draw.rect(surf, T.CRIMSON, (r.x + 14, y, 5, 50),
                          border_radius=3)
-        surf.blit(ui.render_text("Confirmed Cases", 12, T.INK_SOFT),
+        surf.blit(ui.render_text("Confirmed Cases", 13, T.INK_SOFT),
                   (r.x + 27, y + 2))
-        surf.blit(ui.render_text(f"{cl:,} cases/day", 19, T.CRIMSON,
+        surf.blit(ui.render_text(f"{cl:,} cases/day", 20, T.CRIMSON,
                                  bold=True), (r.x + 27, y + 20))
-        y += 62
+        y += 64
 
         pygame.draw.line(surf, T.PANEL_LINE,
                          (r.x + 12, y), (r.right - 12, y), 1)
@@ -237,19 +237,19 @@ class WastewatchScene(Scene):
 
         # Alert status
         if self.alert_day is None:
-            surf.blit(ui.render_text("No alert issued yet", 14, T.INK_SOFT,
+            surf.blit(ui.render_text("No alert issued yet", 15, T.INK_SOFT,
                                      italic=True), (r.x + 14, y))
         else:
             surf.blit(ui.render_text(
-                f"Alert: {_DAYS[self.alert_day]}", 14, ACCENT, bold=True),
+                f"Alert: {_DAYS[self.alert_day]}", 15, ACCENT, bold=True),
                 (r.x + 14, y))
             verdict = self._alert_verdict()
             if verdict:
-                surf.blit(ui.render_text(verdict, 13,
+                surf.blit(ui.render_text(verdict, 14,
                     T.GREEN if self.alert_day <= ALERT_LATE and
                     self.alert_day >= ALERT_EARLY else T.CRIMSON),
-                    (r.x + 14, y + 18))
-        y += 40
+                    (r.x + 14, y + 20))
+        y += 44
 
         pygame.draw.line(surf, T.PANEL_LINE,
                          (r.x + 12, y), (r.right - 12, y), 1)
@@ -257,17 +257,17 @@ class WastewatchScene(Scene):
 
         hint = self._hint()
         ui.draw_paragraph(surf, hint, (r.x + 14, y), r.w - 28,
-                          size=13, color=T.INK_SOFT, italic=True,
+                          size=14, color=T.INK_SOFT, italic=True,
                           line_spacing=3)
 
         # Baseline note at bottom
-        by = r.bottom - 40
+        by = r.bottom - 42
         pygame.draw.line(surf, T.PANEL_LINE,
                          (r.x + 12, by - 6), (r.right - 12, by - 6), 1)
-        surf.blit(ui.render_text("Baseline: < 5 copies/mL", 11, T.INK_SOFT,
+        surf.blit(ui.render_text("Baseline: < 5 copies/mL", 12, T.INK_SOFT,
                                  italic=True), (r.x + 14, by))
-        surf.blit(ui.render_text("Data: CDC NWSS 2021", 10, T.INK_SOFT,
-                                 italic=True), (r.x + 14, by + 16))
+        surf.blit(ui.render_text("Data: CDC NWSS 2021", 11, T.INK_SOFT,
+                                 italic=True), (r.x + 14, by + 18))
 
     def _hint(self):
         if self.alert_day is not None:
@@ -321,9 +321,9 @@ class WastewatchScene(Scene):
                       color=T.PANEL, line=T.PANEL_LINE, radius=10)
 
         # Chart title
-        surf.blit(ui.render_text(title, 14, color, bold=True),
+        surf.blit(ui.render_text(title, 15, color, bold=True),
                   (px, cy + 5))
-        surf.blit(ui.render_text(unit, 10, T.INK_SOFT, italic=True),
+        surf.blit(ui.render_text(unit, 11, T.INK_SOFT, italic=True),
                   (cx + 4, py - 2))
 
         # Horizontal grid + y-axis ticks (4 bands)
@@ -444,7 +444,7 @@ def _why_leading_scene(manager, attempts, alert_day):
              "— before symptoms. Presymptomatic people flush the signal into the "
              "sewer before they know they're sick. And wastewater captures "
              "everyone: the uninsured, the asymptomatic, and those who never seek "
-             "testing. A PCR test on stool is population-level surveillance — "
+             "testing. A PCR (polymerase chain reaction) test on stool is population-level surveillance — "
              "no individual needs to visit a clinic."
          )},
         {"text": "Hospitals are slow to enter cases into reporting databases, "
@@ -500,8 +500,9 @@ def _council_scene(manager, attempts, alert_day):
          "feedback": (
              "The two-source principle is sound for unknown pathogens, but "
              "SARS-CoV-2 is a known target: the wastewater PCR assay is specific, "
-             "calibrated, and part of the CDC's National Wastewater Surveillance "
-             "System covering 4,000+ sites. Waiting for clinical confirmation "
+             "calibrated, and part of the Centers for Disease Control and Prevention "
+             "(CDC)'s National Wastewater Surveillance System (NWSS) covering 4,000+ "
+             "sites. Waiting for clinical confirmation "
              "means waiting for hospitals to fill — the very harm the alert was "
              "designed to prevent."
          )},
@@ -571,7 +572,7 @@ def _debrief(manager, attempts, alert_day):
          "text": "SARS-CoV-2 RNA appears in stool 1–3 days after infection — "
                  "before symptoms. The sewer system acts as a continuous, "
                  "involuntary population-level test. In the Omicron wave, the "
-                 "CDC's National Wastewater Surveillance System (NWSS) gave "
+                 "Centers for Disease Control and Prevention (CDC)'s National Wastewater Surveillance System (NWSS) gave "
                  "cities across the US 7–10 days of advance warning before "
                  "emergency departments filled. Early-acting cities pre-positioned "
                  "staff and supplies; late-acting ones scrambled.",
@@ -607,10 +608,10 @@ def _debrief(manager, attempts, alert_day):
     ]
     real = (
         "During the Omicron wave of December 2021, the CDC's National Wastewater "
-        "Surveillance System — monitoring over 4,000 sites — detected the surge "
-        "7–10 days before emergency departments reported it. Cities with active "
-        "WBE programmes (Houston, San Francisco, New York) used the signal to "
-        "pre-position oxygen, staff, and vaccines. The technique, initially "
+        "Surveillance System (NWSS) — monitoring over 4,000 sites — detected the "
+        "surge 7–10 days before emergency departments reported it. Cities with "
+        "active WBE programmes (Houston, San Francisco, New York) used the signal "
+        "to pre-position oxygen, staff, and vaccines. The technique, initially "
         "developed to track polio, is now used to monitor flu, fentanyl, and "
         "antibiotic-resistant bacteria in sewers worldwide."
     )
@@ -629,7 +630,7 @@ def build(manager):
          "text": "December 2021. A new variant — Omicron — has just been "
                  "confirmed in the United States. Your city's wastewater "
                  "monitoring programme is running 24 hours a day, analysing "
-                 "sewage for SARS-CoV-2 RNA. Hospitals are reporting normal "
+                 "sewage for SARS-CoV-2 RNA (the virus's genetic material). Hospitals are reporting normal "
                  "case volumes. Your dashboard is quiet. For now.",
          "label": "Case 5 — Wastewater Surveillance"},
         {"speaker": "The question",
